@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class PedidoItem extends Model
 {
@@ -17,6 +18,11 @@ class PedidoItem extends Model
         'cantidad',
         'subtotal',
     ];
+
+    public function producto(): BelongsTo
+    {
+        return $this->belongsTo(Producto::class);
+    }
 
     protected function casts(): array
     {

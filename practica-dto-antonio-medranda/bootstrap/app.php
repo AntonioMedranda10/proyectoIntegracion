@@ -1,10 +1,14 @@
 <?php
 
+use App\Http\Middleware\CabecerasSeguridad;
 use App\Http\Middleware\ContratoJson;
+use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -15,12 +19,29 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->api(append: ContratoJson::class);
+        // Globales: se aplican también a las respuestas 401 que auth:sanctum genera antes del controlador.
+        $middleware->append([ContratoJson::class, CabecerasSeguridad::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+
+        // 401: no hay token, es inválido, venció o fue revocado.
+        $exceptions->render(fn (AuthenticationException $e, Request $request) => $request->is('api/*')
+            ? response()->json(['message' => 'No autenticado. Envía un token válido en la cabecera Authorization: Bearer.'], 401)
+            : null);
+
+        // 403: el token es válido, pero el usuario no tiene permiso (mensaje de PedidoPolicy).
+        $exceptions->render(fn (AccessDeniedHttpException $e, Request $request) => $request->is('api/*')
+            ? response()->json(['message' => $e->getMessage() ?: 'No tienes permiso para realizar esta acción.'], 403)
+            : null);
+
+        // 429: demasiados intentos de inicio de sesión.
+        $exceptions->render(fn (ThrottleRequestsException $e, Request $request) => $request->is('api/*')
+            ? response()->json(['message' => 'Demasiados intentos. Espera un minuto antes de volver a intentar.'], 429, $e->getHeaders())
+            : null);
+
         $exceptions->render(fn (NotFoundHttpException $e, Request $request) => $request->is('api/*')
             ? response()->json(['message' => 'El recurso solicitado no existe.'], 404)
             : null);

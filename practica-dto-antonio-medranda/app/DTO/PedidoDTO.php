@@ -28,7 +28,8 @@ final readonly class PedidoDTO
         $datos = $request->validated();
 
         return new self(
-            usuarioId: $datos['usuario_id'],
+            // Seguridad: el dueño del pedido es quien presentó el token, no lo que diga el JSON.
+            usuarioId: $request->user()->id,
             metodoPago: $datos['metodo_pago'],
             direccionEntrega: trim($datos['direccion_entrega']),
             items: array_map(ItemPedidoDTO::desdeArray(...), $datos['items']),

@@ -1,4 +1,10 @@
-# Práctica individual – DTO y contratos de intercambio JSON
+# Prácticas individuales IS-803 – API de pedidos (Laravel)
+
+> **Práctica 2.4 – Seguridad de la información en tránsito** (rama `practica-seguridad-antonio-medranda`): autenticación con Laravel Sanctum, autorización con `PedidoPolicy`, límite de intentos de login y gestión de credenciales por variables de entorno. Matriz de acceso, variables y HTTPS/TLS en [SEGURIDAD.md](SEGURIDAD.md). Pruebas: `tests/Feature/SeguridadTest.php` y `postman/Practica_Seguridad_Pedidos.postman_collection.json`.
+>
+> Desde esta práctica **todas las rutas de pedidos exigen token**. Antes de `migrate:fresh --seed`, define `DEMO_USER_PASSWORD` en tu `.env`. Usuarios ficticios: `cliente.web@demo.test`, `cliente.movil@demo.test` (rol cliente) y `admin@demo.test` (rol admin).
+
+# Práctica 2.2 – DTO y contratos de intercambio JSON
 
 **Estudiante:** Antonio Medranda · **Asignatura:** IS-803 Integración e Implementación de Software · **Tema 2.2**
 

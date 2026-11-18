@@ -4,12 +4,15 @@ namespace Tests\Feature;
 
 use App\Models\Pedido;
 use App\Models\Producto;
+use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 /**
  * Pruebas del contrato de "Registrar un pedido" (POST /api/pedidos).
+ * Desde la práctica 2.4 la ruta exige token: estas pruebas actúan como el cliente web.
  */
 class RegistrarPedidoTest extends TestCase
 {
@@ -19,10 +22,15 @@ class RegistrarPedidoTest extends TestCase
 
     protected $seeder = DatabaseSeeder::class;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Sanctum::actingAs(User::where('email', 'cliente.web@demo.test')->first());
+    }
+
     private function solicitudValida(array $cambios = []): array
     {
         return array_replace([
-            'usuario_id' => 1,
             'metodo_pago' => 'tarjeta',
             'direccion_entrega' => 'Av. 4 de Noviembre y calle 15, Manta',
             'items' => [
@@ -76,13 +84,12 @@ class RegistrarPedidoTest extends TestCase
     public function test_p3_tipo_de_dato_incorrecto(): void
     {
         $solicitud = $this->solicitudValida([
-            'usuario_id' => '1', // texto en lugar de número
-            'items' => [['producto_id' => 1, 'cantidad' => 'dos']],
+            'items' => [['producto_id' => '1', 'cantidad' => 'dos']], // texto en lugar de número
         ]);
 
         $this->postJson('/api/pedidos', $solicitud)
             ->assertStatus(422)
-            ->assertJsonValidationErrors(['usuario_id', 'items.0.cantidad']);
+            ->assertJsonValidationErrors(['items.0.producto_id', 'items.0.cantidad']);
 
         $this->assertSame(0, Pedido::count());
         $this->assertSame(15, Producto::find(1)->stock);
