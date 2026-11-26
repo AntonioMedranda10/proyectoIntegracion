@@ -65,6 +65,15 @@ return [
             'replace_placeholders' => true,
         ],
 
+        // Práctica 3.2: decisiones del canal de mensajes y trabajo de los consumidores.
+        'mensajeria' => [
+            'driver' => 'single',
+            // Las pruebas automáticas escriben en otro archivo (phpunit.xml) para no mezclarse con las de Postman.
+            'path' => storage_path(env('LOG_MENSAJERIA', 'logs/mensajeria.log')),
+            'level' => 'debug',
+            'replace_placeholders' => true,
+        ],
+
         'daily' => [
             'driver' => 'daily',
             'path' => storage_path('logs/laravel.log'),

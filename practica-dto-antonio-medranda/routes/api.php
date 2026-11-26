@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\MensajeController;
 use App\Http\Controllers\Api\PedidoController;
 use Illuminate\Support\Facades\Route;
 
@@ -21,4 +22,11 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/pedidos', [PedidoController::class, 'store']);
     Route::get('/pedidos/{pedido}', [PedidoController::class, 'show']);
     Route::delete('/pedidos/{pedido}', [PedidoController::class, 'destroy']);
+
+    // Práctica 3.2: canal de eventos de pedido (validación → filtro → enrutador → colas).
+    // Solo un administrador (o un servicio interno con su token) publica y consulta mensajes.
+    Route::middleware('can:gestionar-mensajes')->group(function () {
+        Route::post('/mensajes', [MensajeController::class, 'publicar']);
+        Route::get('/mensajes/registro', [MensajeController::class, 'registro']);
+    });
 });
