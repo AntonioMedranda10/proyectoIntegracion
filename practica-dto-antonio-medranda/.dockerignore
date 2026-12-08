@@ -39,3 +39,6 @@ postman/
 *.md
 Dockerfile
 .dockerignore
+
+# Práctica 4.3: archivos del entorno de 5 nodos (compose, proxy, cliente y su .env con credenciales).
+entorno/

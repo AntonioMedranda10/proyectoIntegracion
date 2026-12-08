@@ -1,0 +1,5 @@
+Ficha de producto (archivo de ejemplo, datos ficticios)
+Producto: Audífonos Bluetooth
+Código: 1
+Precio: 59.90
+Servido por: L5 servidor de archivos, a través del proxy NGINX (/archivos/)

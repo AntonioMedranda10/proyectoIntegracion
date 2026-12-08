@@ -99,6 +99,14 @@ class SeguridadTest extends TestCase
         $this->assertSame(0, Pedido::count());
     }
 
+    /** Práctica 4.3: curl o un navegador no envían "Accept: application/json"; antes esto daba 500. */
+    public function test_sin_token_y_sin_cabecera_accept_tambien_responde_401(): void
+    {
+        $this->get('/api/pedidos')
+            ->assertUnauthorized()
+            ->assertJsonPath('message', 'No autenticado. Envía un token válido en la cabecera Authorization: Bearer.');
+    }
+
     public function test_token_invalido_responde_401(): void
     {
         $this->como('1|token-falso-inventado', 'GET', '/api/pedidos')

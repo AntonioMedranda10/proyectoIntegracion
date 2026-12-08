@@ -49,13 +49,16 @@ RUN mkdir -p storage/framework/cache/data storage/framework/sessions storage/fra
 FROM php:8.3-cli
 
 # php:8.3-cli ya incluye las extensiones que usa Laravel (mbstring, openssl,
-# pdo_sqlite, tokenizer, ctype, xml). Se agrega pdo_mysql para cuando la base
-# de datos esté en su propio contenedor (no hace falta para /api/health).
+# pdo_sqlite, tokenizer, ctype, xml).
+# Práctica 4.3: pdo_pgsql, porque la base de datos es PostgreSQL en su propio
+# contenedor. libpq-dev solo se necesita para compilar la extensión y se elimina
+# después; libpq5 (la biblioteca cliente) se queda.
 # tini: init mínimo que reenvía las señales. Sin él, php corre como PID 1, ignora
 # el SIGTERM de "docker stop" y Docker tiene que matarlo a los 10 s (código 137).
-RUN docker-php-ext-install pdo_mysql \
- && apt-get update \
- && apt-get install -y --no-install-recommends tini \
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends tini libpq5 libpq-dev \
+ && docker-php-ext-install pdo_pgsql \
+ && apt-get purge -y --auto-remove libpq-dev \
  && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app

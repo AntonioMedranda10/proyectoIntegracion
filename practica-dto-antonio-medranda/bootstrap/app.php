@@ -21,6 +21,10 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // Globales: se aplican también a las respuestas 401 que auth:sanctum genera antes del controlador.
         $middleware->append([ContratoJson::class, CabecerasSeguridad::class]);
+
+        // Práctica 4.3: la API no tiene página de login. Sin esto, una petición sin token y sin
+        // "Accept: application/json" (curl, navegador) intentaba redirigir a route('login') y daba 500.
+        $middleware->redirectGuestsTo(fn (Request $request) => null);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

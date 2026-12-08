@@ -1,0 +1,123 @@
+# =============================================================================
+# Práctica 4.3 – Entorno de cinco nodos de la API de pedidos (Docker Compose)
+#
+#   L1 proxy     NGINX, proxy inverso: el ÚNICO punto de entrada (127.0.0.1:8080)
+#   L2 cliente   simula el frontend o el navegador: solo está en la red pública
+#   L3 backend   Laravel (imagen de la práctica 4.1 + pdo_pgsql)
+#   L4 postgres  PostgreSQL 16: solo en la red interna y sin puerto publicado
+#   L5 archivos  servidor de archivos (NGINX estático, montado en solo lectura)
+#
+# Dos redes:
+#   red_publica  (172.28.10.0/24): cliente <-> proxy
+#   red_interna  (172.28.20.0/24, internal): proxy <-> backend <-> postgres, archivos
+#
+# Las credenciales están en entorno/.env, que no se versiona (plantilla: .env.example).
+# Uso, desde esta carpeta:
+#   docker compose up -d --build
+#   powershell -ExecutionPolicy Bypass -File .\comprobar.ps1
+# =============================================================================
+name: entorno-pedidos
+
+services:
+  # --- L1: proxy inverso -----------------------------------------------------
+  proxy:
+    image: nginx:1.27-alpine
+    hostname: proxy
+    ports:
+      - "127.0.0.1:8080:8080"     # único puerto publicado, y solo en el equipo local
+    volumes:
+      - ./nginx:/etc/nginx/conf.d:ro
+    networks:
+      red_publica: { ipv4_address: 172.28.10.11 }
+      red_interna: { ipv4_address: 172.28.20.11 }
+    depends_on:
+      backend: { condition: service_healthy }
+      archivos: { condition: service_started }
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/proxy-salud > /dev/null || exit 1"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+    restart: unless-stopped
+
+  # --- L2: cliente / frontend --------------------------------------------------
+  cliente:
+    build: ./cliente
+    image: is803-cliente:entorno
+    hostname: cliente
+    init: true
+    networks:
+      red_publica: { ipv4_address: 172.28.10.12 }
+    depends_on:
+      proxy: { condition: service_healthy }
+
+  # --- L3: backend Laravel ----------------------------------------------------
+  backend:
+    build:
+      context: ..                  # practica-dto-antonio-medranda (Dockerfile de la 4.1)
+    image: is803-api:entorno
+    hostname: backend
+    # Aprovisionamiento: crea las tablas en PostgreSQL y luego arranca la API.
+    command: ["sh", "-c", "php artisan migrate --force && exec php artisan serve --host=0.0.0.0 --port=8000"]
+    environment:
+      APP_KEY: ${APP_KEY:?falta APP_KEY en entorno/.env}
+      INSTANCIA: backend-l3
+      DB_CONNECTION: pgsql
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_DATABASE: ${POSTGRES_DB:?falta POSTGRES_DB en entorno/.env}
+      DB_USERNAME: ${POSTGRES_USER:?falta POSTGRES_USER en entorno/.env}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:?falta POSTGRES_PASSWORD en entorno/.env}
+      CACHE_STORE: file
+      SESSION_DRIVER: array
+      QUEUE_CONNECTION: sync
+    networks:
+      red_interna: { ipv4_address: 172.28.20.13 }
+    # Sin "ports": el 8000 solo se alcanza a través del proxy.
+    depends_on:
+      postgres: { condition: service_healthy }
+    restart: unless-stopped
+
+  # --- L4: base de datos -------------------------------------------------------
+  postgres:
+    image: postgres:16-alpine
+    hostname: postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - datos_postgres:/var/lib/postgresql/data
+    networks:
+      red_interna: { ipv4_address: 172.28.20.14 }
+    # Sin "ports": el 5432 no se publica en el equipo ni existe en la red pública.
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  # --- L5: servidor de archivos ------------------------------------------------
+  archivos:
+    image: nginx:1.27-alpine
+    hostname: archivos
+    volumes:
+      - ./archivos:/usr/share/nginx/html:ro
+    networks:
+      red_interna: { ipv4_address: 172.28.20.15 }
+    restart: unless-stopped
+
+networks:
+  red_publica:
+    ipam:
+      config:
+        - subnet: 172.28.10.0/24
+  red_interna:
+    internal: true                 # sin salida a internet y sin puertos publicados
+    ipam:
+      config:
+        - subnet: 172.28.20.0/24
+
+volumes:
+  datos_postgres:
