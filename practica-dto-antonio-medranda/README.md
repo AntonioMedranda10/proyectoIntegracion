@@ -1,5 +1,7 @@
 # Prácticas individuales IS-803 – API de pedidos (Laravel)
 
+> **Práctica 4.3 – Configuraciones y aprovisionamiento de entornos** (rama `practica-entornos-antonio-medranda`): arquitectura de cinco nodos con Docker Compose (`entorno/`): cliente, proxy inverso NGINX, backend Laravel, PostgreSQL y servidor de archivos. Solo el proxy publica un puerto (`127.0.0.1:8080`); la base de datos no es accesible desde el cliente. `entorno/comprobar.ps1` ejecuta las comprobaciones. Detalles en [ENTORNO.md](ENTORNO.md).
+
 > **Práctica 4.2 – Despliegue y automatización de flujos** (rama `practica-ci-antonio-medranda`): GitHub Actions (`.github/workflows/ci.yml`) instala las dependencias, valida la sintaxis y ejecuta las 47 pruebas, incluida la de `/api/health`, en cada `push` y `pull_request`. El documento incluye el fallo controlado (rojo) y su corrección (verde). Detalles en [CI.md](CI.md).
 
 > **Práctica 4.1 – Arquitecturas de ejecución y aislamiento** (rama `practica-docker-antonio-medranda`): la API se empaqueta en una imagen Docker (`Dockerfile` en dos etapas sobre `php:8.3-cli`, `.dockerignore` sin `.env` ni credenciales). Con esa imagen se arrancan dos contenedores en los puertos 8001 y 8002 y se consulta `GET /api/health` en cada uno. Comandos, decisiones y prueba de aislamiento en [DOCKER.md](DOCKER.md).
