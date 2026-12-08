@@ -17,7 +17,7 @@ class HealthController extends Controller
     public function __invoke(): JsonResponse
     {
         return response()->json([
-            'status' => 'ok',
+            'status' => 'up',
             'servicio' => 'API de pedidos IS-803',
             'instancia' => config('app.instancia'), // variable de entorno INSTANCIA
             'host' => gethostname(),                // en Docker es el id corto del contenedor
