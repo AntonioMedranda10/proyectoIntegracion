@@ -1,0 +1,41 @@
+# Práctica 4.1 – Lo que NO entra al contexto de construcción (y por tanto tampoco a la imagen).
+
+# Variables de entorno y credenciales: se entregan al EJECUTAR el contenedor (--env-file), nunca en la imagen.
+.env*
+auth.json
+.npmrc
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Dependencias: se instalan dentro de la imagen con composer install --no-dev.
+vendor/
+node_modules/
+
+# Datos locales: la base SQLite tiene usuarios y tokens. Los datos persistentes no van en la imagen.
+database/*.sqlite*
+storage/logs/*
+storage/pail
+storage/app/private/*
+storage/app/public/*
+storage/framework/cache/data/*
+storage/framework/sessions/*
+storage/framework/views/*
+bootstrap/cache/*.php
+
+# Herramientas, pruebas y documentación: no se usan en ejecución.
+.git
+.github
+.vscode
+.idea
+.claude
+.phpunit.cache
+.phpunit.result.cache
+tests/
+phpunit.xml
+docs/
+postman/
+*.md
+Dockerfile
+.dockerignore

@@ -15,6 +15,9 @@ return [
 
     'name' => env('APP_NAME', 'Laravel'),
 
+    // Práctica 4.1: nombre de la instancia que atiende la petición (se pasa con -e INSTANCIA=... al contenedor).
+    'instancia' => env('INSTANCIA', 'local'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Environment

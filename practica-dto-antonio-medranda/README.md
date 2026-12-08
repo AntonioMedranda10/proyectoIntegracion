@@ -1,5 +1,7 @@
 # Prácticas individuales IS-803 – API de pedidos (Laravel)
 
+> **Práctica 4.1 – Arquitecturas de ejecución y aislamiento** (rama `practica-docker-antonio-medranda`): la API se empaqueta en una imagen Docker (`Dockerfile` en dos etapas sobre `php:8.3-cli`, `.dockerignore` sin `.env` ni credenciales). Con esa imagen se arrancan dos contenedores en los puertos 8001 y 8002 y se consulta `GET /api/health` en cada uno. Comandos, decisiones y prueba de aislamiento en [DOCKER.md](DOCKER.md).
+
 > **Práctica 3.4 – Arquitecturas reactivas y de eventos** (rama `practica-eventos-antonio-medranda`): al guardar una solicitud se emite el evento `SolicitudCreada`, y dos listeners en cola (`RegistrarAuditoria` y `NotificarResponsable`) reaccionan a él. Cada evento se sigue con su identificador de correlación. Flujo, prueba del orden "guardar y luego emitir" y ejecución en [EVENTOS.md](EVENTOS.md). Pruebas: `tests/Feature/EventosSolicitudTest.php` y `postman/Practica_Eventos_Solicitudes.postman_collection.json`.
 
 > **Práctica 3.2 – Patrones de enrutamiento y distribución lógica** (rama `practica-enrutamiento-antonio-medranda`): canal de eventos de pedido con **Message Filter** y **Content-Based Router** que entregan cada mensaje a una cola de Laravel distinta (inventario, facturación, notificaciones) o a `no_enrutables`. Contrato, tabla de reglas y ejecución en [ENRUTAMIENTO.md](ENRUTAMIENTO.md). Pruebas: `tests/Feature/EnrutamientoTest.php` y `postman/Practica_Enrutamiento_Mensajes.postman_collection.json`.

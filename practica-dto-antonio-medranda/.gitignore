@@ -25,3 +25,6 @@ _ide_helper.php
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# Práctica 4.1: variables reales de los contenedores (la plantilla .env.docker.example sí se versiona)
+.env.docker

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\HealthController;
 use App\Http\Controllers\Api\MensajeController;
 use App\Http\Controllers\Api\SolicitudController;
 use App\Http\Controllers\Api\PedidoController;
@@ -10,6 +11,9 @@ use Illuminate\Support\Facades\Route;
 | Proceso: Registrar un pedido (e-commerce del proyecto de aula).
 | Contrato: CONTRATO.md · Matriz de acceso: SEGURIDAD.md
 */
+
+// Público: estado del proceso (Práctica 4.1, se consulta en cada contenedor).
+Route::get('/health', HealthController::class);
 
 // Público: obtener un token. Máximo 5 intentos por minuto (contra fuerza bruta).
 Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:login');
