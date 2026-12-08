@@ -1,5 +1,7 @@
 # Prácticas individuales IS-803 – API de pedidos (Laravel)
 
+> **Práctica 4.4 – Estabilidad operativa y observabilidad** (rama `practica-observabilidad-antonio-medranda`): `/api/health` (vida) y `/api/ready` (PostgreSQL, 200/503), `X-Correlation-ID` registrado en el proxy y en cada instancia, y NGINX repartiendo entre `api-a:8001` y `api-b:8002` con caída y recuperación de una instancia (`observabilidad/`). Detalles en [OBSERVABILIDAD.md](OBSERVABILIDAD.md).
+
 > **Práctica 4.3 – Configuraciones y aprovisionamiento de entornos** (rama `practica-entornos-antonio-medranda`): arquitectura de cinco nodos con Docker Compose (`entorno/`): cliente, proxy inverso NGINX, backend Laravel, PostgreSQL y servidor de archivos. Solo el proxy publica un puerto (`127.0.0.1:8080`); la base de datos no es accesible desde el cliente. `entorno/comprobar.ps1` ejecuta las comprobaciones. Detalles en [ENTORNO.md](ENTORNO.md).
 
 > **Práctica 4.2 – Despliegue y automatización de flujos** (rama `practica-ci-antonio-medranda`): GitHub Actions (`.github/workflows/ci.yml`) instala las dependencias, valida la sintaxis y ejecuta las 47 pruebas, incluida la de `/api/health`, en cada `push` y `pull_request`. El documento incluye el fallo controlado (rojo) y su corrección (verde). Detalles en [CI.md](CI.md).
