@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { Logger, ValidationPipe } from '@nestjs/common';
@@ -24,9 +25,35 @@ async function bootstrap() {
     }),
   );
 
-  // Permite ver en cualquier respuesta qué instancia la atendió (útil para demostrar el balanceo).
-  app.use((_req: Request, res: Response, next: NextFunction) => {
+  // Cada respuesta indica qué instancia la atendió (útil para demostrar el balanceo)
+  // y lleva el X-Request-ID que envía L1 (NGINX), o uno nuevo si falta o no es válido.
+  // Una línea JSON por solicitud permite seguirla en el log del proxy y en el de la instancia.
+  // No se registran cabeceras, cuerpos ni tokens.
+  const httpLog = new Logger('HTTP');
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    const received = req.header('x-request-id');
+    const requestId =
+      received && /^[A-Za-z0-9._-]{1,100}$/.test(received)
+        ? received
+        : randomUUID();
+    const start = process.hrtime.bigint();
     res.setHeader('X-Backend-Instance', instance);
+    res.setHeader('X-Request-ID', requestId);
+    // El healthcheck interno de Docker (sin X-Request-ID) no se registra para no llenar el log.
+    const isDockerProbe = !received && req.path === '/api/health';
+    res.on('finish', () => {
+      if (isDockerProbe) return;
+      httpLog.log(
+        JSON.stringify({
+          requestId,
+          instance,
+          method: req.method,
+          path: req.path,
+          status: res.statusCode,
+          ms: Math.round(Number(process.hrtime.bigint() - start) / 1e6),
+        }),
+      );
+    });
     next();
   });
 

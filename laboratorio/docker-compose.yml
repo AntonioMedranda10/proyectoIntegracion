@@ -1,0 +1,117 @@
+# Laboratorio del proyecto de aula 4.4: los cinco nodos en una sola PC.
+#   L1 proxy NGINX (único puerto publicado: 127.0.0.1:8080)
+#   L3 backend-1 :3001 y backend-2 :3002 (NestJS, misma imagen)
+#   L4 PostgreSQL       L5 servidor de archivos (NGINX estático)
+#   L2 (cliente) se simula con curl desde la PC: prueba-e2e.ps1
+# Credenciales en laboratorio/.env (no se versiona). Plantilla: .env.example
+name: laboratorio-ecommerce
+
+x-backend: &backend
+  image: ecommerce-backend:laboratorio   # la construye backend-1 (build) y la reutiliza backend-2
+  init: true            # el proceso recibe SIGTERM al detener el contenedor
+  restart: "no"         # la caída se provoca a propósito: Docker no la repara sola
+  depends_on:
+    postgres: { condition: service_healthy }
+    archivos: { condition: service_started }
+
+x-backend-env: &backend-env
+  DB_HOST: postgres
+  DB_PORT: "5432"
+  DB_USER: ${POSTGRES_USER:?Define POSTGRES_USER en .env}
+  DB_PASSWORD: ${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD en .env}
+  DB_NAME: ${POSTGRES_DB:?Define POSTGRES_DB en .env}
+  JWT_SECRET: ${JWT_SECRET:?Define JWT_SECRET en .env}
+  JWT_EXPIRES_SECONDS: "3600"
+  ADMIN_EMAIL: ${ADMIN_EMAIL:?Define ADMIN_EMAIL en .env}
+  ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Define ADMIN_PASSWORD en .env}
+  FILES_MODE: remote
+  FILES_URL: http://archivos
+  FILES_HEALTH_PATH: /
+
+services:
+  proxy:                                  # L1
+    image: nginx:1.27-alpine
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - ./nginx:/etc/nginx/conf.d:ro
+    depends_on:
+      backend-1: { condition: service_healthy }
+      backend-2: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/l1-salud"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+    networks:
+      red_publica: { ipv4_address: 172.30.10.11 }
+      red_interna: { ipv4_address: 172.30.20.11 }
+
+  backend-1:                              # L3, instancia 1
+    <<: *backend
+    build: ../backend
+    environment:
+      <<: *backend-env
+      PORT: "3001"
+      INSTANCE_NAME: backend-1
+      DB_SYNC: "true"                     # solo esta instancia crea tablas, categorías y admin
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3001/api/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 3
+      start_period: 20s
+    networks:
+      red_interna: { ipv4_address: 172.30.20.13 }
+
+  backend-2:                              # L3, instancia 2
+    <<: *backend
+    pull_policy: never                    # usa la imagen local construida por backend-1
+    depends_on:
+      backend-1: { condition: service_healthy }   # espera a que existan las tablas
+    environment:
+      <<: *backend-env
+      PORT: "3002"
+      INSTANCE_NAME: backend-2
+      DB_SYNC: "false"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3002/api/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 3
+      start_period: 20s
+    networks:
+      red_interna: { ipv4_address: 172.30.20.23 }
+
+  postgres:                               # L4
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - datos_postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      red_interna: { ipv4_address: 172.30.20.14 }
+
+  archivos:                               # L5
+    image: nginx:1.27-alpine
+    volumes:
+      - ./archivos:/usr/share/nginx/html:ro
+    networks:
+      red_interna: { ipv4_address: 172.30.20.15 }
+
+networks:
+  red_publica:
+    ipam: { config: [{ subnet: 172.30.10.0/24 }] }
+  red_interna:
+    internal: true                        # L3, L4 y L5 no salen ni se publican
+    ipam: { config: [{ subnet: 172.30.20.0/24 }] }
+
+volumes:
+  datos_postgres:

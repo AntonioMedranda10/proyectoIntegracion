@@ -1,0 +1,12 @@
+# No entran en la imagen: dependencias locales, compilados, archivos subidos ni credenciales.
+node_modules
+dist
+uploads
+coverage
+test
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+docker-compose.yml
+Dockerfile
