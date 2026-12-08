@@ -74,6 +74,14 @@ return [
             'replace_placeholders' => true,
         ],
 
+        // Práctica 3.4: emisión del evento SolicitudCreada y reacción de cada consumidor.
+        'eventos' => [
+            'driver' => 'single',
+            'path' => storage_path(env('LOG_EVENTOS', 'logs/eventos.log')),
+            'level' => 'debug',
+            'replace_placeholders' => true,
+        ],
+
         'daily' => [
             'driver' => 'daily',
             'path' => storage_path('logs/laravel.log'),

@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\MensajeController;
+use App\Http\Controllers\Api\SolicitudController;
 use App\Http\Controllers\Api\PedidoController;
 use Illuminate\Support\Facades\Route;
 
@@ -29,4 +30,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/mensajes', [MensajeController::class, 'publicar']);
         Route::get('/mensajes/registro', [MensajeController::class, 'registro']);
     });
+
+    // Práctica 3.4: al guardar una solicitud se emite el evento SolicitudCreada.
+    Route::post('/solicitudes', [SolicitudController::class, 'store']);
+    Route::get('/solicitudes/{solicitud}/eventos', [SolicitudController::class, 'eventos']);
 });

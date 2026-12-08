@@ -1,5 +1,7 @@
 # Prácticas individuales IS-803 – API de pedidos (Laravel)
 
+> **Práctica 3.4 – Arquitecturas reactivas y de eventos** (rama `practica-eventos-antonio-medranda`): al guardar una solicitud se emite el evento `SolicitudCreada`, y dos listeners en cola (`RegistrarAuditoria` y `NotificarResponsable`) reaccionan a él. Cada evento se sigue con su identificador de correlación. Flujo, prueba del orden "guardar y luego emitir" y ejecución en [EVENTOS.md](EVENTOS.md). Pruebas: `tests/Feature/EventosSolicitudTest.php` y `postman/Practica_Eventos_Solicitudes.postman_collection.json`.
+
 > **Práctica 3.2 – Patrones de enrutamiento y distribución lógica** (rama `practica-enrutamiento-antonio-medranda`): canal de eventos de pedido con **Message Filter** y **Content-Based Router** que entregan cada mensaje a una cola de Laravel distinta (inventario, facturación, notificaciones) o a `no_enrutables`. Contrato, tabla de reglas y ejecución en [ENRUTAMIENTO.md](ENRUTAMIENTO.md). Pruebas: `tests/Feature/EnrutamientoTest.php` y `postman/Practica_Enrutamiento_Mensajes.postman_collection.json`.
 
 > **Práctica 2.4 – Seguridad de la información en tránsito** (rama `practica-seguridad-antonio-medranda`): autenticación con Laravel Sanctum, autorización con `PedidoPolicy`, límite de intentos de login y gestión de credenciales por variables de entorno. Matriz de acceso, variables y HTTPS/TLS en [SEGURIDAD.md](SEGURIDAD.md). Pruebas: `tests/Feature/SeguridadTest.php` y `postman/Practica_Seguridad_Pedidos.postman_collection.json`.
