@@ -1,0 +1,77 @@
+# Práctica 4.2 – Integración continua de la API de pedidos (Laravel 13, PHP 8.3).
+# Cada push o pull request que toque la API instala las dependencias, valida la
+# sintaxis y ejecuta las pruebas (incluida la de GET /api/health).
+name: CI Laravel (API de pedidos)
+
+on:
+  push:
+    # Solo cuando cambia la API o este flujo: el repositorio es compartido y las
+    # carpetas de los demás integrantes no deben disparar este pipeline.
+    paths:
+      - 'practica-dto-antonio-medranda/**'
+      - '.github/workflows/ci.yml'
+  pull_request:
+    paths:
+      - 'practica-dto-antonio-medranda/**'
+      - '.github/workflows/ci.yml'
+  # Permite volver a lanzarlo a mano desde la pestaña Actions.
+  workflow_dispatch:
+
+# El job solo lee el código: no necesita permisos de escritura en el repositorio.
+permissions:
+  contents: read
+
+# Si llega un push nuevo a la misma rama, se cancela la ejecución anterior.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pruebas:
+    name: Composer, sintaxis y pruebas
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: practica-dto-antonio-medranda
+
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v4
+
+      - name: Preparar PHP 8.3
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, pdo_sqlite, sqlite3
+          coverage: none
+
+      - name: Validar composer.json y composer.lock
+        run: composer validate --strict
+
+      - name: Caché de paquetes de Composer
+        uses: actions/cache@v4
+        with:
+          path: ~/.composer/cache/files
+          key: composer-${{ runner.os }}-${{ hashFiles('practica-dto-antonio-medranda/composer.lock') }}
+          restore-keys: composer-${{ runner.os }}-
+
+      - name: Instalar dependencias (Composer)
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Preparar el entorno (.env de ejemplo, sin secretos)
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: Validación sintáctica (php -l)
+        run: |
+          errores=0
+          for archivo in $(find app bootstrap config database routes tests -name '*.php'); do
+            php -l "$archivo" > /tmp/lint.txt || { cat /tmp/lint.txt; errores=1; }
+          done
+          echo "Archivos revisados: $(find app bootstrap config database routes tests -name '*.php' | wc -l)"
+          exit $errores
+
+      - name: Pruebas (php artisan test)
+        run: php artisan test

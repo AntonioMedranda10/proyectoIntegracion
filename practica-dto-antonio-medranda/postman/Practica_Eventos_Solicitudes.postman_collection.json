@@ -1,0 +1,466 @@
+{
+  "info": {
+    "name": "Práctica 3.4 – Evento SolicitudCreada (Antonio Medranda)",
+    "description": "Antes de ejecutar: 1) php artisan migrate  2) iniciar el servidor (puerto 8088) y los 2 workers (auditoria y notificaciones)  3) en Variables, escribir en \"demoPassword\" el valor de DEMO_USER_PASSWORD del .env (no se guarda en el archivo). Ejecutar en orden.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8088/api"
+    },
+    {
+      "key": "demoPassword",
+      "value": ""
+    },
+    {
+      "key": "tokenCliente",
+      "value": ""
+    },
+    {
+      "key": "tokenOtroCliente",
+      "value": ""
+    },
+    {
+      "key": "solicitudA",
+      "value": ""
+    },
+    {
+      "key": "solicitudB",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "0. Preparación",
+      "item": [
+        {
+          "name": "0.1 Login cliente web",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Login correcto', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('tokenCliente', pm.response.json().access_token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{baseUrl}}/auth/login",
+            "description": "Obtiene un token y lo guarda en la variable de la colección. No captures esta respuesta: contiene el token.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"cliente.web@demo.test\",\n  \"password\": \"{{demoPassword}}\",\n  \"dispositivo\": \"postman\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "0.2 Login cliente móvil (para el caso 403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Login correcto', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('tokenOtroCliente', pm.response.json().access_token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{baseUrl}}/auth/login",
+            "description": "Obtiene un token y lo guarda en la variable de la colección. No captures esta respuesta: contiene el token.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"cliente.movil@demo.test\",\n  \"password\": \"{{demoPassword}}\",\n  \"dispositivo\": \"postman\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "1. Dos solicitudes, dos eventos",
+      "item": [
+        {
+          "name": "1.1 Solicitud A (cid sol-A-001) → 201",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Solicitud creada (201)', () => pm.response.to.have.status(201));",
+                  "pm.test('Devuelve el mismo X-Correlation-ID', () => pm.expect(pm.response.headers.get('X-Correlation-ID')).to.eql('sol-A-001'));",
+                  "pm.test('El evento quedó emitido', () => pm.expect(pm.response.json().evento).to.include('SolicitudCreada'));",
+                  "pm.collectionVariables.set('solicitudA', pm.response.json().data.solicitud_id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenCliente}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/solicitudes",
+            "description": "Guarda la solicitud y, después, emite SolicitudCreada con el identificador de correlación sol-A-001. Guarda el id en {{solicitudA}}.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Correlation-ID",
+                "value": "sol-A-001"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"asunto\": \"No llegó mi pedido\",\n  \"descripcion\": \"El pedido figura como enviado hace 5 días y todavía no llega.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "1.2 Solicitud B (cid sol-B-002) → 201",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Solicitud creada (201)', () => pm.response.to.have.status(201));",
+                  "pm.test('Devuelve el mismo X-Correlation-ID', () => pm.expect(pm.response.headers.get('X-Correlation-ID')).to.eql('sol-B-002'));",
+                  "pm.test('El evento quedó emitido', () => pm.expect(pm.response.json().evento).to.include('SolicitudCreada'));",
+                  "pm.collectionVariables.set('solicitudB', pm.response.json().data.solicitud_id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenCliente}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/solicitudes",
+            "description": "Guarda la solicitud y, después, emite SolicitudCreada con el identificador de correlación sol-B-002. Guarda el id en {{solicitudB}}.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Correlation-ID",
+                "value": "sol-B-002"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"asunto\": \"Cambiar dirección de entrega\",\n  \"descripcion\": \"Necesito que el pedido se entregue en mi oficina.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Seguir cada evento por su correlación",
+      "item": [
+        {
+          "name": "2.1 Reacciones de la solicitud A → 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Consulta correcta (200)', () => pm.response.to.have.status(200));",
+                  "pm.test('Corresponde al cid sol-A-001', () => pm.expect(pm.response.json().solicitud.correlation_id).to.eql('sol-A-001'));",
+                  "pm.test('Reacción 1: auditoría registrada', () => pm.expect(pm.response.json().auditoria).to.have.lengthOf(1));",
+                  "pm.test('Reacción 2: notificación simulada', () => pm.expect(pm.response.json().notificacion).to.have.lengthOf(1));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenCliente}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/solicitudes/{{solicitudA}}/eventos",
+            "description": "Qué hizo cada consumidor con el evento de esta solicitud (requiere los dos workers encendidos).",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ]
+          }
+        },
+        {
+          "name": "2.2 Reacciones de la solicitud B → 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Consulta correcta (200)', () => pm.response.to.have.status(200));",
+                  "pm.test('Corresponde al cid sol-B-002', () => pm.expect(pm.response.json().solicitud.correlation_id).to.eql('sol-B-002'));",
+                  "pm.test('Reacción 1: auditoría registrada', () => pm.expect(pm.response.json().auditoria).to.have.lengthOf(1));",
+                  "pm.test('Reacción 2: notificación simulada', () => pm.expect(pm.response.json().notificacion).to.have.lengthOf(1));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenCliente}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/solicitudes/{{solicitudB}}/eventos",
+            "description": "Qué hizo cada consumidor con el evento de esta solicitud (requiere los dos workers encendidos).",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Casos de control",
+      "item": [
+        {
+          "name": "3.1 Sin asunto → 422 (no se guarda ni se emite)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Rechazada por validación (422)', () => pm.response.to.have.status(422));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenCliente}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/solicitudes",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Correlation-ID",
+                "value": "sol-C-422"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"descripcion\": \"Falta el asunto.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "3.2 Sin token → 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('No autenticado (401)', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{baseUrl}}/solicitudes",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Correlation-ID",
+                "value": "sol-D-401"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"asunto\": \"Solicitud sin autenticación\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "3.3 Otro cliente consulta la solicitud A → 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Sin permiso (403)', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenOtroCliente}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/solicitudes/{{solicitudA}}/eventos",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

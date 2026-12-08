@@ -1,4 +1,18 @@
-# Práctica individual – DTO y contratos de intercambio JSON
+# Prácticas individuales IS-803 – API de pedidos (Laravel)
+
+> **Práctica 4.2 – Despliegue y automatización de flujos** (rama `practica-ci-antonio-medranda`): GitHub Actions (`.github/workflows/ci.yml`) instala las dependencias, valida la sintaxis y ejecuta las 47 pruebas, incluida la de `/api/health`, en cada `push` y `pull_request`. El documento incluye el fallo controlado (rojo) y su corrección (verde). Detalles en [CI.md](CI.md).
+
+> **Práctica 4.1 – Arquitecturas de ejecución y aislamiento** (rama `practica-docker-antonio-medranda`): la API se empaqueta en una imagen Docker (`Dockerfile` en dos etapas sobre `php:8.3-cli`, `.dockerignore` sin `.env` ni credenciales). Con esa imagen se arrancan dos contenedores en los puertos 8001 y 8002 y se consulta `GET /api/health` en cada uno. Comandos, decisiones y prueba de aislamiento en [DOCKER.md](DOCKER.md).
+
+> **Práctica 3.4 – Arquitecturas reactivas y de eventos** (rama `practica-eventos-antonio-medranda`): al guardar una solicitud se emite el evento `SolicitudCreada`, y dos listeners en cola (`RegistrarAuditoria` y `NotificarResponsable`) reaccionan a él. Cada evento se sigue con su identificador de correlación. Flujo, prueba del orden "guardar y luego emitir" y ejecución en [EVENTOS.md](EVENTOS.md). Pruebas: `tests/Feature/EventosSolicitudTest.php` y `postman/Practica_Eventos_Solicitudes.postman_collection.json`.
+
+> **Práctica 3.2 – Patrones de enrutamiento y distribución lógica** (rama `practica-enrutamiento-antonio-medranda`): canal de eventos de pedido con **Message Filter** y **Content-Based Router** que entregan cada mensaje a una cola de Laravel distinta (inventario, facturación, notificaciones) o a `no_enrutables`. Contrato, tabla de reglas y ejecución en [ENRUTAMIENTO.md](ENRUTAMIENTO.md). Pruebas: `tests/Feature/EnrutamientoTest.php` y `postman/Practica_Enrutamiento_Mensajes.postman_collection.json`.
+
+> **Práctica 2.4 – Seguridad de la información en tránsito** (rama `practica-seguridad-antonio-medranda`): autenticación con Laravel Sanctum, autorización con `PedidoPolicy`, límite de intentos de login y gestión de credenciales por variables de entorno. Matriz de acceso, variables y HTTPS/TLS en [SEGURIDAD.md](SEGURIDAD.md). Pruebas: `tests/Feature/SeguridadTest.php` y `postman/Practica_Seguridad_Pedidos.postman_collection.json`.
+>
+> Desde esta práctica **todas las rutas de pedidos exigen token**. Antes de `migrate:fresh --seed`, define `DEMO_USER_PASSWORD` en tu `.env`. Usuarios ficticios: `cliente.web@demo.test`, `cliente.movil@demo.test` (rol cliente) y `admin@demo.test` (rol admin).
+
+# Práctica 2.2 – DTO y contratos de intercambio JSON
 
 **Estudiante:** Antonio Medranda · **Asignatura:** IS-803 Integración e Implementación de Software · **Tema 2.2**
 

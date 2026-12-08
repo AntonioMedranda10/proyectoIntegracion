@@ -28,9 +28,13 @@
         <env name="DB_URL" value=""/>
         <env name="MAIL_MAILER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
+        <env name="LOG_MENSAJERIA" value="logs/mensajeria-pruebas.log"/>
+        <env name="LOG_EVENTOS" value="logs/eventos-pruebas.log"/>
         <env name="SESSION_DRIVER" value="array"/>
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
+        <!-- Contraseña ficticia solo para la base temporal de las pruebas (no es una credencial real). -->
+        <env name="DEMO_USER_PASSWORD" value="clave-solo-para-pruebas"/>
     </php>
 </phpunit>
