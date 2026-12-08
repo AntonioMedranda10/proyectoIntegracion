@@ -9,7 +9,8 @@
 | L5 | Servidor de archivos | — | *(pendiente)* |
 
 ## Documentos
-- [Documento de arquitectura (Word)](Documento_detallado_arquitectura_5_nodos.docx): descripción de los 5 nodos y su comunicación.
+- [Documento de arquitectura (Word)](Documento_detallado_arquitectura_5_nodos.docx): descripción de los 5 nodos y su comunicación (v1.0). La **v2.0** está en [`docs/proyecto-aula-4-4/`](docs/proyecto-aula-4-4/).
+- **Proyecto de aula 4.4 – Estabilidad operativa y observabilidad** ([`docs/proyecto-aula-4-4/`](docs/proyecto-aula-4-4/)): informe del equipo con la prueba E2E, la caída de backend-1, su cronología, diagnóstico, impacto y recuperación; arquitectura v2.0; manual de despliegue y operación v1.0. El laboratorio de cinco nodos con Docker Compose y los scripts `prueba-e2e.ps1` y `simular-falla.ps1` están en [`laboratorio/`](laboratorio/).
 - [Plan Frontend + Contrato de API](Plan_Frontend_Contrato_API.md): roles, pantallas y endpoints acordados entre frontend y backend.
 - [README del backend](backend/README.md): cómo ejecutar L3 y la lista de pasos para la prueba.
 - [Schema de la base de datos](database/schema.sql): las 10 tablas en 6 schemas que crea el backend en PostgreSQL (referencia para L4).
