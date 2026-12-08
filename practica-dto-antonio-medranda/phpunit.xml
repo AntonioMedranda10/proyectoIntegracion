@@ -30,6 +30,7 @@
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="LOG_MENSAJERIA" value="logs/mensajeria-pruebas.log"/>
         <env name="LOG_EVENTOS" value="logs/eventos-pruebas.log"/>
+        <env name="LOG_OBSERVABILIDAD" value="logs/observabilidad-pruebas.log"/>
         <env name="SESSION_DRIVER" value="array"/>
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>

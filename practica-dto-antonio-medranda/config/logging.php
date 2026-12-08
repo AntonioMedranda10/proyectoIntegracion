@@ -82,6 +82,16 @@ return [
             'replace_placeholders' => true,
         ],
 
+        // Práctica 4.4: una línea por solicitud a /api (correlation_id, instancia, ruta, código, duración).
+        // En los contenedores LOG_OBSERVABILIDAD=php://stderr, para leerlo con "docker compose logs".
+        'observabilidad' => [
+            'driver' => 'single',
+            'path' => str_starts_with((string) env('LOG_OBSERVABILIDAD', ''), 'php://')
+                ? env('LOG_OBSERVABILIDAD')
+                : storage_path(env('LOG_OBSERVABILIDAD', 'logs/observabilidad.log')),
+            'level' => 'info',
+        ],
+
         'daily' => [
             'driver' => 'daily',
             'path' => storage_path('logs/laravel.log'),

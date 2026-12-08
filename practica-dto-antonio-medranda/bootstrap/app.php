@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\CabecerasSeguridad;
 use App\Http\Middleware\ContratoJson;
+use App\Http\Middleware\CorrelacionSolicitud;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -20,7 +21,8 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         // Globales: se aplican también a las respuestas 401 que auth:sanctum genera antes del controlador.
-        $middleware->append([ContratoJson::class, CabecerasSeguridad::class]);
+        // Práctica 4.4: CorrelacionSolicitud va primero para medir y registrar la respuesta final.
+        $middleware->append([CorrelacionSolicitud::class, ContratoJson::class, CabecerasSeguridad::class]);
 
         // Práctica 4.3: la API no tiene página de login. Sin esto, una petición sin token y sin
         // "Accept: application/json" (curl, navegador) intentaba redirigir a route('login') y daba 500.

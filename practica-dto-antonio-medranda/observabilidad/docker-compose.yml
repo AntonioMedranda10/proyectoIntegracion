@@ -1,0 +1,135 @@
+# =============================================================================
+# Práctica 4.4 – Estabilidad operativa: observabilidad (grupo 6) y resiliencia (grupo 7)
+#
+#   proxy     NGINX: reparte /api/ entre las dos instancias (127.0.0.1:8080)
+#   cliente   simula el frontend (red pública)
+#   api-a     instancia 1 de la API Laravel, puerto 8001 (además ejecuta las migraciones)
+#   api-b     instancia 2 de la API Laravel, puerto 8002
+#   postgres  PostgreSQL 16, compartido por las dos instancias, sin puerto publicado
+#
+# Credenciales en observabilidad/.env, que no se versiona (plantilla: .env.example).
+# Uso, desde esta carpeta:
+#   docker compose up -d --build
+#   powershell -ExecutionPolicy Bypass -File .\comprobar.ps1
+# =============================================================================
+name: observabilidad-pedidos
+
+# Configuración común de las dos instancias (misma imagen, distinto nombre y puerto).
+x-api: &api
+  build:
+    context: ..                    # practica-dto-antonio-medranda (Dockerfile de la 4.1)
+  image: is803-api:observabilidad
+  restart: unless-stopped
+
+x-api-env: &api-env
+  APP_KEY: ${APP_KEY:?falta APP_KEY en observabilidad/.env}
+  DB_CONNECTION: pgsql
+  DB_HOST: postgres
+  DB_PORT: "5432"
+  DB_DATABASE: ${POSTGRES_DB:?falta POSTGRES_DB en observabilidad/.env}
+  DB_USERNAME: ${POSTGRES_USER:?falta POSTGRES_USER en observabilidad/.env}
+  DB_PASSWORD: ${POSTGRES_PASSWORD:?falta POSTGRES_PASSWORD en observabilidad/.env}
+  CACHE_STORE: file
+  SESSION_DRIVER: array
+  QUEUE_CONNECTION: sync
+  LOG_OBSERVABILIDAD: php://stderr  # una línea por solicitud, visible con "docker compose logs"
+
+services:
+  proxy:
+    image: nginx:1.27-alpine
+    hostname: proxy
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - ./nginx:/etc/nginx/conf.d:ro
+    networks:
+      red_publica: { ipv4_address: 172.29.10.11 }
+      red_interna: { ipv4_address: 172.29.20.11 }
+    depends_on:
+      api-a: { condition: service_healthy }
+      api-b: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/proxy-salud > /dev/null || exit 1"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+    restart: unless-stopped
+
+  cliente:
+    build: ../entorno/cliente
+    image: is803-cliente:entorno
+    hostname: cliente
+    init: true
+    networks:
+      red_publica: { ipv4_address: 172.29.10.12 }
+    depends_on:
+      proxy: { condition: service_healthy }
+
+  api-a:
+    <<: *api
+    hostname: api-a
+    # Aprovisiona la base (migraciones) y arranca la instancia 1 en el puerto 8001.
+    command: ["sh", "-c", "php artisan migrate --force && exec php artisan serve --host=0.0.0.0 --port=8001"]
+    environment:
+      <<: *api-env
+      INSTANCIA: api-a
+    healthcheck:                   # prueba de VIDA (/api/health), no de disponibilidad
+      test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1:8001/api/health') === false ? 1 : 0);"]
+      interval: 10s
+      timeout: 3s
+      start_period: 15s
+      retries: 3
+    networks:
+      red_interna: { ipv4_address: 172.29.20.13 }
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  api-b:
+    <<: *api
+    hostname: api-b
+    command: ["php", "artisan", "serve", "--host=0.0.0.0", "--port=8002"]
+    environment:
+      <<: *api-env
+      INSTANCIA: api-b
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1:8002/api/health') === false ? 1 : 0);"]
+      interval: 10s
+      timeout: 3s
+      start_period: 15s
+      retries: 3
+    networks:
+      red_interna: { ipv4_address: 172.29.20.23 }
+    depends_on:
+      api-a: { condition: service_healthy }   # espera a que api-a haya creado las tablas
+
+  postgres:
+    image: postgres:16-alpine
+    hostname: postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - datos_postgres:/var/lib/postgresql/data
+    networks:
+      red_interna: { ipv4_address: 172.29.20.14 }
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+networks:
+  red_publica:
+    ipam:
+      config:
+        - subnet: 172.29.10.0/24
+  red_interna:
+    internal: true
+    ipam:
+      config:
+        - subnet: 172.29.20.0/24
+
+volumes:
+  datos_postgres:

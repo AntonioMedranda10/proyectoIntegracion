@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\HealthController;
 use App\Http\Controllers\Api\MensajeController;
 use App\Http\Controllers\Api\SolicitudController;
 use App\Http\Controllers\Api\PedidoController;
+use App\Http\Controllers\Api\ReadyController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -12,8 +13,11 @@ use Illuminate\Support\Facades\Route;
 | Contrato: CONTRATO.md · Matriz de acceso: SEGURIDAD.md
 */
 
-// Público: estado del proceso (Práctica 4.1, se consulta en cada contenedor).
+// Público: prueba de vida del proceso (Práctica 4.1, se consulta en cada contenedor).
 Route::get('/health', HealthController::class);
+
+// Público: prueba de disponibilidad; 503 si PostgreSQL no responde (Práctica 4.4).
+Route::get('/ready', ReadyController::class);
 
 // Público: obtener un token. Máximo 5 intentos por minuto (contra fuerza bruta).
 Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:login');
